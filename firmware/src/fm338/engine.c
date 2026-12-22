@@ -730,8 +730,10 @@ static void fm_render(int32_t *out, uint32_t count, uint32_t master)
                 delay_enabled ? (int16_t)fm_limit(send + ((fm_delay_out * s->feedback) >> 7), -16000, 16000) : 0;
         }
         if (delay_enabled) {
-            l += (fm_delay_out * (64 - s->delay_pan)) >> 7;
-            r += (fm_delay_out * (64 + s->delay_pan)) >> 7;
+            /* Use the same centre gain as the dry mixer, so a full send
+             * returns the first echo at the original level. */
+            l += (fm_delay_out * (64 - s->delay_pan)) >> 6;
+            r += (fm_delay_out * (64 + s->delay_pan)) >> 6;
         }
         if ((fm.settings.fx_switch & FM_FX_COMP) && s->comp) {
             int32_t peak = l < 0 ? -l : l, right = r < 0 ? -r : r;

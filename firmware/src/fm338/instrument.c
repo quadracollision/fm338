@@ -293,12 +293,6 @@ static void instrument_drum_voice(uint32_t track)
         rack_label(176, 63, "PAIRED", FM_MUTED);
         rack_label(213, 63, FM_LANES[0][partner], tint);
     }
-    if (fm_ui.step_fx) {
-        char step[6];
-        fm_draw_number(step, fm_ui.cursor[track] + 1);
-        rack_label(130, 63, "STEP", RACK_CREAM);
-        rack_label(150, 63, step, RACK_GREEN);
-    }
     int32_t stride = kit ? 20 : 13;
     for (uint32_t i = 0; i < lane_count; i++) {
         uint32_t tab = kit ? i : i ? i - 1u : FM_808_ACC;
@@ -328,19 +322,29 @@ static void instrument_drum_voice(uint32_t track)
         if (fm_step_fx_target(target) && fm_lock_get(pattern, fm_ui.cursor[track], (uint32_t)target))
             cv_rect(center + 19, 35, 4, 3, RACK_LED);
     }
-    rack_plate(5, 76, 230, 21, face, edge);
+    rack_plate(5, 76, 230, 24, face, edge);
     uint32_t playhead = fm.playing && rack_pattern(track) == pattern ? fm.play_step[track] : FM_STEPS;
+    uint32_t length = fm_grid_length();
     for (uint32_t i = 0; i < FM_STEPS; i++) {
         int32_t x = 10 + (int32_t)i * 13 + (int32_t)(i / 4u) * 3;
         uint32_t v = fm_step_value(track, pattern, i);
+        int focused = fm_ui.step_fx && i == fm_ui.cursor[track];
         uint16_t lamp = kit ? (v & 2u ? tint : RACK_GREEN) : RACK_808_KEYS[i / 4u];
         uint16_t off = kit ? RGB(135, 134, 123) : ux_mix(RACK_BLACK, lamp, 50);
         rack_switch(x, 81, 11, 9, off, lamp, v & 1u);
         if (v & 4u) cv_pset(x + 8, 88, RACK_LED);
-        if (fm_ui.step_fx && i == fm_ui.cursor[track])
-            cv_rect(x, 78, 11, 2, RACK_GREEN);
+        if (focused) {
+            cv_rect(x - 1, 80, 13, 1, RACK_GREEN);
+            cv_rect(x - 1, 90, 13, 1, RACK_GREEN);
+            cv_rect(x - 1, 81, 1, 9, RACK_GREEN);
+            cv_rect(x + 11, 81, 1, 9, RACK_GREEN);
+        }
         if (i == playhead)
             cv_rect(x + 2, 92, 7, 1, RACK_LED);
+        char number[6];
+        fm_draw_number(number, i + 1);
+        rack_label(x + (i < 9 ? 4 : 2), 94, number,
+                   focused ? RACK_GREEN : i < length ? ink : FM_MUTED);
     }
     instrument_finish(fm_ui.step_fx ? "STEP FX   ALGO OR WHITE KEYS" : "ALGO VOICE   LFO STEP FX");
 }

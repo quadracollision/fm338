@@ -166,6 +166,8 @@ static void fx_render(uint32_t page, int32_t offset)
         rack_label(192, 74 - offset, "COMP", RACK_CREAM);
         fx_lamp(177, 93 - offset, fm_module_enabled(FM_DIST, fm_ui.track));
         rack_label(192, 95 - offset, "DIST", RACK_CREAM);
+        fx_lamp(177, 110 - offset, fm_module_enabled(FM_DELAY, fm_ui.track));
+        rack_label(192, 112 - offset, "DELAY", RACK_CREAM);
     } else if (page == FM_MASTER) {
         rack_label(65, 43 - offset, "L", RACK_CREAM);
         rack_label(168, 43 - offset, "R", RACK_CREAM);
@@ -222,6 +224,7 @@ static void fx_render(uint32_t page, int32_t offset)
         rack_label(133, 81 - offset, "SEND", FM_MUTED);
         rack_label(154, 81 - offset, send, RACK_CREAM);
         fx_key(180, 79 - offset, 3);
+        rack_label(133, 93 - offset, FM_NAMES[fm_ui.track], RACK_CREAM);
         fx_knob(65, 143 - offset, 24, 1, "PAN");
         fx_knob(173, 143 - offset, 24, 2, "F.BACK");
     } else if (page == FM_DIST) {

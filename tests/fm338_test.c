@@ -81,6 +81,34 @@ static void test_held_303(void)
     assert(osc->gate_frames && osc->gate_frames != FM_HELD_GATE && osc->target == fm_pitch(36));
 }
 
+static void test_delay_return(void)
+{
+    int32_t dry_peak = 0;
+    for (uint32_t send = 0; send <= 127; send += 127) {
+        fm_reset();
+        fm.settings.feedback = 0;
+        fm.settings.channel[FM_909].send = (uint8_t)send;
+        fm_trigger(fm_sounding(), 1, 5, 100, 0);   /* Rim shot ends before the first repeat. */
+        int32_t echo_peak = 0;
+        for (uint32_t frame = 0; frame < 22528; frame += 128) {
+            int32_t out[256];
+            fm_render(out, 128, 4096);
+            for (uint32_t i = 0; i < 256; i += 2) {
+                int32_t level = out[i] < 0 ? -out[i] : out[i];
+                if (frame < 12288 && level > dry_peak)
+                    dry_peak = level;
+                if (frame >= 15360 && level > echo_peak)
+                    echo_peak = level;
+            }
+        }
+        assert(dry_peak > 100);
+        if (send)
+            assert(echo_peak * 5 > dry_peak * 4 && echo_peak <= dry_peak);
+        else
+            assert(!echo_peak);
+    }
+}
+
 static uint32_t pcf_hash(uint8_t freq, uint8_t q, uint8_t amount, uint8_t decay, uint8_t source)
 {
     test_phrase();
@@ -128,6 +156,7 @@ static uint32_t effect_hash(uint8_t switches, uint8_t channel)
 int main(void)
 {
     test_held_303();
+    test_delay_return();
     uint32_t hashes[27], n = 0;
     for (uint32_t kit = 0; kit < 2; kit++) {
         for (uint32_t lane = 0; lane < (kit ? FM_909_LANES : 16); lane++) {

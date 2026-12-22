@@ -514,7 +514,17 @@ drumStepFx.tap(B.EDIT);
 drumStepFx.tap(B.LFO);
 const firstDrumStep = drumStepFx.screen();
 drumStepFx.step(4); // Third white key selects step 3 without writing a hit.
-assert.notDeepEqual(drumStepFx.screen(), firstDrumStep, "the 808 voice shows the selected Step FX step");
+const thirdDrumStep = drumStepFx.screen();
+assert.deepEqual(thirdDrumStep.subarray(54 * 240, 78 * 240), firstDrumStep.subarray(54 * 240, 78 * 240),
+  "selecting a step leaves the drum name header alone");
+const stepRim = (screen, x) => screen.subarray(200 * 240 + x, 200 * 240 + x + 13);
+assert.notDeepEqual(stepRim(thirdDrumStep, 9), stepRim(firstDrumStep, 9),
+  "the selection border leaves step 1");
+assert.notDeepEqual(stepRim(thirdDrumStep, 35), stepRim(firstDrumStep, 35),
+  "the selection border moves onto step 3");
+assert.deepEqual(stepRim(thirdDrumStep, 22), stepRim(firstDrumStep, 22),
+  "the step between them stays unselected");
+if (process.argv[3]) fs.writeFileSync(`${process.argv[3]}.drum-step-fx`, Buffer.from(thirdDrumStep.buffer));
 drumStepFx.tap(B.FX); // Mixer, with Step FX still on and step 3 selected.
 drumStepFx.turn(5, 4); // Lock the 808 delay send on step 3.
 drumStepFx.turn(2, 4); // PRESETS selects Distortion without moving the step.
