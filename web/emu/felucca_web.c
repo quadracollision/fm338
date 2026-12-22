@@ -54,6 +54,9 @@ static void fm1_audio_init(int32_t *buf, uint32_t words, void (*isr)(void), uint
 { (void)buf; (void)words; (void)isr; (void)prio; }
 static void fm1_audio_stop(void) {}
 void isr_alnk0(void) {}
+#if FM338
+#include "../../firmware/src/fm338/engine.c"
+#endif
 #include "../../firmware/src/audio.c"
 
 /* ------------------------------------------------------------ the panel --- */
@@ -205,6 +208,9 @@ static void fl_plain_window_init(void) {}
 #include "../../firmware/src/storage.c"
 #include "../../firmware/src/upreset.c"
 #include "../../firmware/src/project.c"
+#if FM338
+#include "../../firmware/src/fm338/storage.c"
+#endif
 
 /* ------------------------------------------------- main.c and its HAL --- */
 #if FELUCCA_CPU2
@@ -274,11 +280,16 @@ static void web_power_on(void)
     fm1_adc_init();
     panel_init();
     felucca_init();
+#if FM338
+    fm338_boot();
+#endif
     master_boot();                        /* main.c (#137): the pot's level from the first block */
     kb_boot_hold = 1;                     /* main.c (#137): the keys silent under the splash */
     audio_init();
     boot_leds();                          /* main.c: the power-on LED sweep, from the scan's start */
-    autosave_boot(boot_clean);            /* main.c: the last session's music (1.2, project.c) */
+#if !FM338
+    autosave_boot(boot_clean);
+#endif
     web_boot_ms = fm1_ms + 430u;         /* main.c: 30 + 400 ms before the first frame */
     web_booted = 1;
 }
@@ -293,7 +304,9 @@ static void web_frame(void)
     felucca_dbg.ui_frames++;
     ui_input();
     settings_poll();
+#if !FM338
     autosave_poll();
+#endif
     ui_leds();
     ui_draw();
 }
@@ -383,6 +396,13 @@ EXPORT void web_buttons(uint32_t labels)
     web_released |= old & ~m;
     fm1_in.buttons = m;
 }
+#if FM338
+EXPORT void web_switch(int32_t x, int32_t y)
+{
+    if (web_booted)
+        fm_click_screen(x, y);
+}
+#endif
 EXPORT void web_keys(uint32_t mask)
 {
     uint32_t old = fm1_in.notes;

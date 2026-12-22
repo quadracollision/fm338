@@ -1,0 +1,10 @@
+{
+  "displayname": "FM338",
+  "author": "Vegnus",
+  "what": "An acid groovebox for the FM-1 with two 303-style synths, 808 and 909 drum machines, four pattern banks per track, song arrangement, Step FX and live automation.",
+  "kinds": ["groove"],
+  "play": "https://quadracollision.github.io/fm338/emu/",
+  "image": "docs/fm338-card.png",
+  "color": "#F36B52",
+  "sounds": "CC0: Versilian Studios VCSL and VSCO 2 Community Edition; FM338 drum sounds are synthesized by the project"
+}

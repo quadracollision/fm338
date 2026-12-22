@@ -222,7 +222,22 @@ def main():
     ap.add_argument("--prefix", default="ICON_", help="enum prefix (the preview uses XI_ next to the firmware's ICON_)")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--names-only", action="store_true", help="FM338 uses its own panel graphics")
     a = ap.parse_args()
+    if a.names_only:
+        names = json.loads(Path(a.json).read_text())["names"] + list(EXTRA)
+        out = ["#pragma once", "#include <stdint.h>", "enum {"]
+        out.extend(f"    {a.prefix}{name.upper()}," for name in names)
+        out.extend([f"    {a.prefix}COUNT", "};", "static const uint8_t AI_HC[] = {0};"])
+        for size in (12, 16, 24):
+            out.append(f"static const uint8_t AI{size}_IDX[] = {{"
+                       + ", ".join("255" for _ in names) + "};")
+            out.append(f"static const uint8_t AI{size}_DATA[] = {{0}};")
+            out.append(f"static const uint16_t AI{size}_OFF[] = {{0}};")
+            ink_type = "uint32_t" if size == 24 else "uint16_t"
+            out.append(f"static const {ink_type} AI{size}_INK[] = {{0}};")
+        Path(a.out).write_text("\n".join(out) + "\n")
+        return
     cps = glyph_table(a.font)
     if a.list:
         for name, cp in sorted(cps.items(), key=lambda kv: kv[1]):

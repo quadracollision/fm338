@@ -41,7 +41,15 @@ static __attribute__((noinline)) void uac_tap_q15(int32_t *out, uint32_t n)
 static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 -> 24 bit */
 {
     uint32_t i;
+#if FM338
+    while (mi_r != mi_w) {
+        uint32_t packet = midi_in_q[mi_r++ % MQ];
+        fm_midi_message((packet >> 8) & 255u, (packet >> 16) & 127u, (packet >> 24) & 127u);
+    }
+    fm_render(out, n, song.master_q12);
+#else
     mix_block(out, n);
+#endif
 #if FELUCCA_UAC
     if (uac.feed)                                       /* the USB audio input: the same master output */
         uac_tap_q15(out, n);
