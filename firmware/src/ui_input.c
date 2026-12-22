@@ -403,6 +403,46 @@ static uint32_t key_leds(uint32_t *br)                 /* (*br: a layer's keys t
  * glow first: an LED going from lit to dim never has a dark frame */
 static void ui_leds(void)
 {
+#if FM338
+    if (fm1_led_anim_on())
+        return;
+    uint8_t lit[FM1_NCOL] = {0};
+    static uint8_t fm_led_ready;
+    if (!fm_led_ready) {
+        led_pos_init();
+        fm_led_ready = 1;
+    }
+    if (fm_bass_note_entry()) {
+        fm_bass_step_t step = fm_grid_note(fm_ui.cursor[fm_ui.track]);
+        if (step.flags & FM_GATE)
+            for (uint32_t key = 0; key < 27; key++)
+                if (fm_key_pitch(key) == step.note)
+                    led_put(lit, 14u + key, 1);
+    } else {
+        for (uint32_t key = 0; key < 27; key++)
+            if (!key_black(key)) {
+                uint32_t step = key_place(key), on;
+                if (fm_ui.page == FM_ARRANGE)
+                    on = step == fm.row || (fm.playing && fm.mode == FM_SONG && step == fm.bar);
+                else if (fm_ui.page >= FM_MIX && fm_ui.page <= FM_COMP)
+                    on = step == (uint32_t)(fm_ui.page - FM_MIX);
+                else
+                    on = (fm_step_value(fm_ui.track, fm_edit_pattern(), step) & 1u) ||
+                        (fm.playing && step == fm.play_step[fm_ui.track]);
+                led_put(lit, 14u + key, on != 0);
+            }
+    }
+    if (fm.playing)
+        lit[LED_PLAY_GREEN >> 3] |= 1u << (LED_PLAY_GREEN & 7u);
+    led_put(lit, panel.btn[B_REC], fm.auto_arm);
+    if (fm_ui.page == FM_RACK) led_put(lit, panel.btn[B_LFO], fm_ui.options);
+    led_put(lit, panel.btn[B_SCL], fm_module_enabled(fm_ui.page, fm_ui.track));
+    for (uint32_t column = 0; column < FM1_NCOL; column++) {
+        fm1_led[column] = lit[column];
+        fm1_led_dim[column] = 0;
+    }
+    return;
+#endif
     uint8_t nl[FM1_NCOL] = {0}, nd[FM1_NCOL] = {0}, own[FM1_NCOL] = {0}, og[FM1_NCOL] = {0}, nb[FM1_NCOL] = {0};
     uint8_t nm[FM1_NCOL] = {0}, sg[FM1_NCOL] = {0}, sm[FM1_NCOL] = {0}, iv[FM1_NCOL] = {0};
     uint32_t k, c, g, br, beat, sc, sr = 0;
@@ -1547,6 +1587,10 @@ static void ui_notices(void)
 
 static void ui_input(void)
 {
+#if FM338
+    fm338_input();
+    return;
+#endif
     uint32_t pressed = fm1_input_edges(0), notes = fm1_input_note_edges(), now = fm1_ticks(), id, b, k;
     uint32_t home, rec, save;
     uint32_t oct;

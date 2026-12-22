@@ -54,7 +54,11 @@
 #define FM1_CRASH_CTX_N 1u         /* chip/fm1_irq.h: the registers of the last crash only (80 B of .noinit; four would
                                     * not fit beside the project slots) */
 #ifndef FELUCCA_VERSION
+#if FM338
+#define FELUCCA_VERSION "FM338 0.1"
+#else
 #define FELUCCA_VERSION "v1.8.5" /* shown in the menu, the console and the editor; build.py --release X.Y */
+#endif
 #endif
 #if FELUCCA_OTA && !FELUCCA_FLASH
 #error "FELUCCA_OTA needs FELUCCA_FLASH"
@@ -103,6 +107,9 @@ static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }  
 #endif
 #include "song_chain.c"
 #include "seq.c"
+#if FM338
+#include "fm338/engine.c"
+#endif
 #include "audio.c"
 
 /* -------------------------------------------------------------- UI --- */
@@ -124,10 +131,15 @@ static __attribute__((noinline)) int c1_wait(void) { return fm1_cpu1_wait(); }  
 #endif
 #include "upreset.c"             /* user presets (RAM mirror; flash with FELUCCA_FLASH) */
 #include "project.c"
+#if FM338
+#include "fm338/storage.c"
+#endif
 #if FELUCCA_OTA
 #include "../bsp/chip/ota.c"
 #include "ota_hw.c"
+#if !FM338
 #include "editor.c"              /* web editor SysEx (needs the OTA SysEx plumbing) */
+#endif
 #endif
 #if FELUCCA_CDC
 #include "console.c"

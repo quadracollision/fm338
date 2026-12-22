@@ -88,7 +88,7 @@ if (typeof registerProcessor === "function") {
       }
       const ex = this.ex;
       if (!ex) return;
-      if (m.type === "buttons" || m.type === "keys") this.queue.push(m);
+      if (m.type === "buttons" || m.type === "keys" || m.type === "switch") this.queue.push(m);
       else if (m.type === "enc") ex.web_enc(m.role, m.n | 0);
       else if (m.type === "master") ex.web_master(m.value | 0);
       else if (m.type === "midi") ex.web_midi(m.data[0] | 0, m.data[1] | 0, m.data[2] | 0);
@@ -135,6 +135,7 @@ if (typeof registerProcessor === "function") {
       while (this.queue.length && now - this.nextOk >= 0) {
         const m = this.queue.shift();
         if (m.type === "buttons") ex.web_buttons(m.mask >>> 0);
+        else if (m.type === "switch") ex.web_switch?.(m.x, m.y);
         else ex.web_keys(m.mask >>> 0);
         this.nextOk = now + HOLD_MS;
       }

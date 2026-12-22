@@ -14,7 +14,15 @@ static volatile uint8_t kt_dn[KT_ROWKEYS];   /* driven readings since the main l
 static inline void kt_sample(int32_t n, uint32_t v, uint32_t driven)
 {
     if (driven && n >= 0 && n < (int32_t)KT_ROWKEYS) {
+#if FM338
+        /* Capture the firmest of the first two driven samples after a note edge. */
+        if (kt_dn[n] >= 2u)
+            return;
+        if (!kt_dn[n] || v < kt_d[n])
+            kt_d[n] = (uint16_t)v;
+#else
         kt_d[n] = (uint16_t)v;
+#endif
         if (kt_dn[n] < 255u)
             kt_dn[n]++;
     }

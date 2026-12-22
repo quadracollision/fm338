@@ -52,6 +52,9 @@ static void fm1_fault(const fm1_crash_t *c)
 /* power-on: the parts with their default sounds (TRK_DEF); the sequencers empty */
 static void felucca_init(void)
 {
+#if FM338
+    fm_reset();
+#else
     uint32_t i;
     chain_defaults(&chain_config);
     for (i = 0; i < G_COUNT; i++)
@@ -73,6 +76,7 @@ static void felucca_init(void)
     }
     undo_depth--;
     song.sel = 0;
+#endif
     song.master_q12 = 2048;                   /* (the pot's level replaces it before the audio starts: master_boot) */
     ui.home = 1;
     ui.force = 1;
@@ -131,6 +135,9 @@ static void fm1_main(void)
     fm1_adc_init();
     panel_init();
     felucca_init();
+#if FM338
+    fm338_boot();
+#endif
     master_boot();
     kb_boot_hold = 1;                         /* #137: no notes from the keys before the UI (seq.c keyboard_block) */
 #if FELUCCA_CPU2
@@ -156,19 +163,24 @@ static void fm1_main(void)
         panel_setup();                        /* OCT- + OCT+ held at power-on */
         settings_save();
     }
-    autosave_boot(boot_clean);                /* (1.2) the last session's music, under the splash */
+#if !FM338
+    autosave_boot(boot_clean);
+#endif
     for (ms = 0; ms < 400u; ms += 10u) {      /* the splash; the pot followed (MIDI IN plays under it) */
         fm1_delay_ms(10);
         master_poll();
     }
     kb_boot_hold = 0;
+#if FM338 && defined(KT_ROWKEYS)
+    kt_set(1);                                          /* let the scan measure keyboard note velocity */
+#endif
     lcd_fill(0, 0, 240, 240, T_BG);
     scrn.idle = fm1_ms;                        /* (MENU > SCREEN OFF: from here) */
 
     for (;;) {
         uint32_t m = fm1_ms;
         fm1_wdt_feed();
-#ifdef KT_ROWKEYS
+#if defined(KT_ROWKEYS) && !FM338
         kt_poll(m);                                     /* 1.8 AFTERTOUCH (keytouch.c) */
 #endif
         usb_retry(fm1_ms);
@@ -227,8 +239,12 @@ static void fm1_main(void)
             }
         }
 #if FELUCCA_OTA
+#if FM338
+        ota_service();
+#else
         if (ed_service())                               /* OTA only for a held non-editor frame */
             ota_service();                              /* M-UPGRADE handshake */
+#endif
         if (usb.ota_req) {                              /* M-UPGRADE upgrade command */
             usb.ota_req = 0;
             panic_req = (1u << NTRK) - 1u;               /* every track (bit per track) */
@@ -259,14 +275,16 @@ static void fm1_main(void)
         felucca_dbg.stage = 1;
         ui_input();
         settings_poll();                              /* queued settings save: only while stopped */
+#if !FM338
         autosave_poll();                              /* (1.2) the music, stopped and idle: project.c */
+#endif
         felucca_dbg.stage = 2;
         ui_leds();
         ui_draw();
         felucca_dbg.stage = 9;
         while (fm1_ms - m < 15u) {                               /* ~60 UI frames/s at most */
             ui_input();
-#if FELUCCA_OTA
+#if FELUCCA_OTA && !FM338
             ed_service();                       /* editor replies without waiting for the next frame */
 #endif
         }

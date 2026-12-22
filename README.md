@@ -1,44 +1,73 @@
-# Felucca
+# FM338 Controls
 
-[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
+## Home
 
-> **Felucca 1.x is now Legacy** and receives bug fixes as needed. **[Fune](https://github.com/hugelton/Fune)**, a small music studio for multiple platforms, is Hügelton's successor to Felucca ([web installer for the FM-1](https://hugelton.com/fune/install/)). Fune is currently not compatible with Felucca: songs, presets and plugins do not currently carry over.
->
-> Before switching to Fune, save a full backup with the [web editor](https://hugelton.github.io/Felucca/webapp/editor/) (BACKUP > Save). To return to Felucca from Fune, put M-VAVE's official firmware back with their updater, then install Felucca with the [web installer](https://hugelton.github.io/Felucca/); restore the backup from the web editor (BACKUP > Restore).
+| Control | Action |
+| --- | --- |
+| ALGORITHM | Select 303 A, 303 B, 808, or 909 |
+| SELECT | Select the machine’s pattern |
+| PRESETS | Select an 808 or 909 drum. On a 303 with LFO on, select Saw, Square, Triangle, or Sine |
+| Keys | Play the selected 303. Hold one note while pressing another to slide. On the 808 and 909, each white key plays one drum |
+| OCT− / OCT+ | Transpose live notes or drum hits |
+| HOME + OCT− / OCT+ | Change pattern bank A–D |
+| LFO | Toggle rack editing. On a 303, knob 1 scrolls through controls and knobs 2–4 edit the three shown. On a drum machine, knobs 2–4 adjust the shown voice levels |
+| SCL | Toggle the selected machine’s mixer channel |
+| HOME + EDIT | Copy the selected pattern while stopped |
+| HOME + REC | Paste into the selected pattern on the same machine while stopped |
+| HOME + SAVE twice | Clear the entire project while stopped |
+| PLAY / STOP | Start or stop playback |
+| REC | Arm or disarm song recording |
+| SAVE | Save the selected pattern bank and project settings while stopped |
 
-Felucca is open-source custom synthesizer firmware for the **M-VAVE FM-1**.
+## 303
 
-The FM-1 is the only supported hardware target. This project does not provide, maintain, or accept requests for ports to other devices or software platforms.
+| Control | Action |
+| --- | --- |
+| ARP | Open Step Edit |
+| ALGORITHM in Step Edit or ENV | Select a step |
+| Keys in Step Edit or ENV | Write the pressed pitch into the selected step and advance |
+| OCT− / OCT+ in Step Edit or ENV | Transpose the note-entry keyboard |
+| Knobs 1–4 in Step Edit | Note, Accent, Slide, and Rest/Note |
+| LFO in Step Edit | Switch knob 4 between Rest/Note and pattern length |
+| ENV | Cutoff, Resonance, Envelope Modulation, and Decay on knobs 1–4 |
+| EDIT | Tune, Accent amount, and Waveform on knobs 1–3 |
 
-## Install
+## 808 and 909
 
-**Stable release: 1.8.5.** Connect your FM-1 by USB and use the [web installer](https://hugelton.github.io/Felucca/) in Chrome or Edge. The installer offers a way back to the official V15 or V16 firmware. Back up your projects and presets before changing firmware.
+| Control | Action |
+| --- | --- |
+| EDIT / ENV | Open the selected drum’s sound controls |
+| ARP | Open the drum step grid |
+| ALGORITHM | Select a drum voice or the 808 Accent lane |
+| White keys on the grid | Toggle 808 hits. On the 909, cycle Low, High, and Off |
+| 909 grid knobs 1–2 | Set flam timing and switch the white keys between hit and flam editing |
+| Grid knob 4 | Set pattern length |
 
-**Newer FM-1 flash.** Some newer FM-1 units use UC25HQ80 flash (JEDEC ID `0xB36014`). 1.8.2 and later recognise it. On such a unit, 1.8.1 and earlier cannot start an update; see the [1.8.2 release notes](https://github.com/hugelton/Felucca/releases/tag/v1.8.2) for the way back through the official V15.
+## Effects and Step FX
 
-## Project resources
+| Control | Action |
+| --- | --- |
+| FX | Open Mixer |
+| ALGORITHM or white keys 1–6 | Select Mixer, Master, PCF, Delay, Distortion, or Compressor |
+| SELECT | Select the affected track |
+| SCL | Toggle the current module or route |
+| PCF knobs 1–4 | Frequency, Q, Amount, and Decay |
+| LFO on PCF | Open Pattern, Rate, LP/BP mode, and Source on knobs 1–4. Choose the trigger track with knob 4 |
+| LFO on Delay | Open the straight/triplet timing option |
+| LFO on EDIT, ENV, Mixer, or Distortion | Toggle Step FX |
+| ALGORITHM with Step FX on | Select the step. On a drum voice screen, the white keys also select a step |
+| PRESETS in the FX rack with Step FX on | Select the effect module |
+| Knobs 1–4 with Step FX on | Set the selected step’s parameter overrides. Mixer includes Level, Pan, Delay Send, and Drive. Distortion includes Amount and Shape |
+| LFO + REC with Step FX on | Clear the selected step’s overrides |
 
-- [Web installer](https://hugelton.github.io/Felucca/)
-- [Web editor](https://hugelton.github.io/Felucca/webapp/editor/) ([source](https://github.com/hugelton/Felucca-WebApp))
-- [Try it in your browser](https://hugelton.github.io/Felucca/webapp/try/): a demo of the firmware, no FM-1 needed
-- [Manual and release notes](https://github.com/hugelton/Felucca/wiki/Home)
-- [Building from source](BUILDING.md)
-- [Issue tracker](https://github.com/hugelton/Felucca/issues)
+## Song and Transport
 
-The firmware uses [Felucca-Engines](https://github.com/hugelton/Felucca-Engines) (MIT) for its built-in sound engines and [felucca-bsp](https://github.com/hugelton/felucca-bsp) (MPL-2.0) for the FM-1 hardware layer. Neither repository implies support for Felucca on other hardware.
-
-## Development and support
-
-Felucca focuses on the FM-1. Third-party modifications and ports are independent projects and are not tested or supported here. Contributions are considered at the maintainer's discretion; no development schedule or ongoing support is promised.
-
-Earlier ports to other platforms (a desktop with SDL2, a libretro core, PortMaster, the M5Stack CoreS3) are kept for research on the [research/platforms](https://github.com/hugelton/Felucca/tree/research/platforms) branch. They come with no guarantee or support; fork the repository to use them.
-
-Felucca is developed with the assistance of AI coding agents (code, tests, documentation, translation, maintenance). Design, features, sounds and direction are the maintainer's or the community's; no generative AI is used for music, icons or artwork. See [On AI-Assisted Development and Responsibility](https://github.com/hugelton/Felucca/discussions/166).
-
-## Credits and licence
-
-Felucca is free software under [GPL-3.0-only](LICENSE); the Hügelton Sample Pack is CC0 1.0. The engines and hardware layer retain their own licences. See [CREDITS.md](CREDITS.md) and [LICENSING.md](LICENSING.md).
-
-M-VAVE and FM-1 are trademarks of their respective owners. Felucca is not affiliated with, endorsed by or supported by M-VAVE.
-
-Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
+| Control | Action |
+| --- | --- |
+| SEQ | Open the Song screen. Opens Song mode while stopped |
+| ALGORITHM or white keys on Song | Select a bar |
+| Knobs 1–4 on Song | Assign patterns for 303 A, 303 B, 808, and 909 |
+| LFO on Song | Open Song Options. Knob 1 sets song length while stopped |
+| First white key twice in Song Options | Clear the selected bar’s recorded moves while stopped |
+| REC + playback in Song mode | Record sound and FX moves. Turn SELECT on Home to queue and record a pattern launch for the next bar |
+| GLO | Open Transport. Knob 1 sets tempo, knob 2 sets swing, and knob 4 selects Pattern or Song while stopped |
