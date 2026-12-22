@@ -6,5 +6,6 @@
   "play": "https://quadracollision.github.io/fm338/emu/",
   "image": "docs/fm338-card.png",
   "color": "#F36B52",
-  "sounds": "CC0: Versilian Studios VCSL and VSCO 2 Community Edition; FM338 drum sounds are synthesized by the project"
+  "sounds": "CC0: Versilian Studios VCSL and VSCO 2 Community Edition; FM338 drum sounds are synthesized by the project",
+  "verify": "hub-11e6da7e"
 }
