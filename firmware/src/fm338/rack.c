@@ -114,7 +114,7 @@ static uint32_t rack_pattern(uint32_t track)
         return fm_current_pattern(track);
     if (fm_copy_song_destination(track))
         return fm_ui.copy_dest;
-    return fm.mode == FM_SONG ? fm.settings.arrangement[fm.row][track] : fm.queued[track];
+    return fm.mode == FM_SONG ? fm.arrangement[fm.row][track] : fm.queued[track];
 }
 
 static void rack_selector(int32_t y, uint32_t track, uint32_t pattern)
@@ -406,7 +406,7 @@ static void fm_draw_rack(void)
 
 #include "effects_panel.c"
 
-#ifdef __EMSCRIPTEN__
+#ifdef FELUCCA_WEB
 static void fm_press_switch(int32_t x, int32_t y)
 {
     uint32_t page = fm_ui.page, track = fm_ui.track;

@@ -3,11 +3,12 @@
 #include <stddef.h>
 
 enum { FM_BASS_A, FM_BASS_B, FM_808, FM_909, FM_TRACKS };
-enum { FM_STEPS = 16, FM_BANKS = 4, FM_PATTERNS = 8, FM_ROWS = 16 };
+enum { FM_STEPS = 16, FM_BANKS = 4, FM_PATTERNS = 8, FM_ROWS = 256, FM_LEGACY_ROWS = 16, FM_ARRANGE_ROWS = 16 };
 enum { FM_WAVE_SAW, FM_WAVE_SQUARE, FM_WAVE_TRIANGLE, FM_WAVE_SINE, FM_WAVE_COUNT };
 enum { FM_GATE = 1, FM_ACCENT = 2, FM_SLIDE = 4, FM_TIE = 8 };
 enum { FM_808_ACC = 16, FM_909_LANES = 11 };
 enum { FM_PATTERN, FM_SONG };
+enum { FM_SAVE_SONG_SPACE = -20 };
 enum { FM_CH_ON = 1, FM_CH_DIST = 2 };
 enum { FM_FX_DELAY = 1, FM_FX_COMP = 2, FM_FX_MASTER = 4 };
 enum { FM_DLY_SIZE = 16384 };
@@ -28,7 +29,8 @@ typedef struct { uint8_t level, decay, tone; int8_t tune; } fm_drum_param_t;
 typedef struct {
     uint16_t bpm;
     uint8_t swing, delay_steps, feedback, comp, flam_ms, pcf_rate, pcf_depth, accent808;
-    uint8_t arrangement[FM_ROWS][FM_TRACKS], bars;
+    /* Keep the original save layout and automation parameter IDs stable. */
+    uint8_t legacy_arrangement[FM_LEGACY_ROWS][FM_TRACKS], legacy_bars;
     fm_acid_t bass[2];
     fm_channel_t channel[FM_TRACKS];
     fm_drum_param_t drums[2][16];
@@ -42,6 +44,8 @@ typedef struct {
 typedef struct {
     fm_settings_t settings;
     fm_bank_t bank[FM_BANKS];
+    uint8_t arrangement[FM_ROWS][FM_TRACKS];
+    uint16_t bars;
     uint8_t selected[FM_TRACKS], queued[FM_TRACKS], play_step[FM_TRACKS];
     uint8_t playing, mode, bar, row, auto_arm;
     uint8_t song_pattern[FM_TRACKS], song_queue[FM_TRACKS], song_pending, song_performed;
@@ -177,7 +181,7 @@ static void fm_reset(void)
     fm.settings.accent808 = 31;
     fm.settings.pcf_rate = 1;
     fm.settings.pcf_depth = 56;
-    fm.settings.bars = 4;
+    fm.bars = 4;
     fm.settings.bass[0] = (fm_acid_t){47, 89, 75, 58, 85, 0, 0};
     fm.settings.bass[1] = (fm_acid_t){30, 76, 59, 49, 73, 1, 0};
     for (uint32_t track = 0; track < FM_TRACKS; track++)
@@ -198,7 +202,7 @@ static void fm_transport(uint32_t playing)
     fm_auto_rewind();
     fm.bar = fm.row;
     fm.song_pending = fm.song_performed = 0;
-    memcpy(fm.song_pattern, fm.settings.arrangement[fm.bar], sizeof fm.song_pattern);
+    memcpy(fm.song_pattern, fm.arrangement[fm.bar], sizeof fm.song_pattern);
     for (uint32_t track = 0; track < FM_TRACKS; track++) {
         fm.selected[track] = fm.queued[track];
         fm.play_step[track] = FM_STEPS - 1;
@@ -242,25 +246,25 @@ static uint32_t fm_song_edit_pattern(uint32_t bar, uint32_t track)
     uint32_t bit = 1u << track;
     if (bar == fm.bar)
         return fm.song_pattern[track];
-    if (bar == (fm.bar + 1u) % fm.settings.bars) {
+    if (bar == (fm.bar + 1u) % fm.bars) {
         if (fm.song_pending & bit)
             return fm.song_queue[track];
         if (bar && (fm.song_performed & bit))
             return fm.song_pattern[track];
     }
-    return fm.settings.arrangement[bar][track];
+    return fm.arrangement[bar][track];
 }
 
 static void fm_song_start_bar(uint32_t tick)
 {
     if (tick) {
-        fm.bar = (uint8_t)((fm.bar + 1u) % fm.settings.bars);
+        fm.bar = (uint8_t)((fm.bar + 1u) % fm.bars);
         if (!fm.bar)
             fm.song_performed = 0;
     }
     for (uint32_t track = 0; track < FM_TRACKS; track++) {
         uint32_t bit = 1u << track;
-        uint8_t *slot = &fm.settings.arrangement[fm.bar][track];
+        uint8_t *slot = &fm.arrangement[fm.bar][track];
         if (fm.song_pending & bit) {
             fm.song_pattern[track] = fm.song_queue[track];
             if (fm.auto_arm)

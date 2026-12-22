@@ -5,7 +5,8 @@ enum {
 };
 
 static struct {
-    uint8_t track, page, lane[2], cursor[FM_TRACKS], flam_edit, clear_bar, options;
+    uint8_t track, page, lane[2], cursor[FM_TRACKS], flam_edit, options;
+    uint16_t clear_bar;
     int8_t pitch_octave[FM_TRACKS];
     uint8_t live_keys[27], live_count;
     uint32_t keys_down;
@@ -44,7 +45,7 @@ static int fm338_save_new_project(void);
 
 static uint32_t fm_edit_pattern(void)
 {
-    return fm.mode == FM_SONG ? fm.settings.arrangement[fm.row][fm_ui.track] : fm.queued[fm_ui.track];
+    return fm.mode == FM_SONG ? fm.arrangement[fm.row][fm_ui.track] : fm.queued[fm_ui.track];
 }
 
 static uint32_t fm_lane(void) { return fm_ui.lane[fm_ui.track == FM_909]; }
@@ -132,7 +133,7 @@ static void fm_record_key(uint32_t key)
 {
     uint32_t track = fm_ui.track, step = fm.ticks % FM_STEPS, bar = fm.bar;
     if (fm.ticks && !step)
-        bar = (bar + 1u) % fm.settings.bars;
+        bar = (bar + 1u) % fm.bars;
     uint32_t phase = fm_song_step_phase(bar, step);
     if (fm_auto_record_note(phase, track, fm_key_pitch(key))) {
         fm_ui.take_phase[track] = (uint16_t)phase;
@@ -321,7 +322,7 @@ static fm_knob_t fm_control_base(uint32_t which)
         if (fm_ui.page == FM_DELAY && which == 0)
             return FM_KNOB("TRIPLET", fm.settings.delay_triplet, 0, 1, 0);
         if (fm_ui.page == FM_ARRANGE && which == 0)
-            return FM_KNOB("BARS", fm.settings.bars, 1, FM_ROWS, 0);
+            return FM_KNOB("BARS", fm.bars, 1, FM_ROWS, FM_K_U16);
         return (fm_knob_t){0};
     }
     if (fm_ui.page == FM_SOUND || fm_ui.page == FM_ENV) {
@@ -414,7 +415,7 @@ static fm_knob_t fm_control_base(uint32_t which)
         }
     }
     if (fm_ui.page == FM_ARRANGE) {
-        uint8_t *slots = fm.settings.arrangement[fm.row];
+        uint8_t *slots = fm.arrangement[fm.row];
         return FM_KNOB(FM_NAMES[which], slots[which], 0, 31, 0);
     }
     if (fm_ui.page == FM_EDIT) {
@@ -492,7 +493,7 @@ static void fm_pattern_change(int32_t delta, int banks)
         fm_ui.copy_dest = fm_shift_pattern(fm_ui.copy_dest, delta, banks);
         return;
     }
-    uint8_t *value = fm.mode == FM_SONG ? &fm.settings.arrangement[fm.row][track] : &fm.queued[track];
+    uint8_t *value = fm.mode == FM_SONG ? &fm.arrangement[fm.row][track] : &fm.queued[track];
     *value = fm_shift_pattern(*value, delta, banks);
     if (!fm.playing)
         fm.selected[track] = fm.queued[track];
@@ -557,7 +558,7 @@ static void fm_set_control(fm_knob_t knob, int32_t value)
 {
     if (value == knob.value)
         return;
-    if (fm.playing && (knob.type == FM_K_MODE || knob.param == &fm.settings.bars)) {
+    if (fm.playing && (knob.type == FM_K_MODE || knob.param == &fm.bars)) {
         fm_notice(knob.type == FM_K_MODE ? "STOP TO CHANGE MODE" : "STOP TO SET SONG LENGTH");
         return;
     }
@@ -595,9 +596,9 @@ static void fm_set_control(fm_knob_t knob, int32_t value)
         uint8_t *flags = knob.param;
         *flags = (uint8_t)((*flags & ~bit) | (value ? bit : 0));
     } else *(uint8_t *)knob.param = (uint8_t)value;
-    if (knob.param == &fm.settings.bars) {
-        if (fm.row >= fm.settings.bars) fm.row = (uint8_t)(fm.settings.bars - 1u);
-        if (fm.bar >= fm.settings.bars) fm.bar = 0;
+    if (knob.param == &fm.bars) {
+        if (fm.row >= fm.bars) fm.row = (uint8_t)(fm.bars - 1u);
+        if (fm.bar >= fm.bars) fm.bar = 0;
     }
 }
 
@@ -660,7 +661,7 @@ static void fm_clear_bar(void)
         fm_ui.clear_bar = 0;
         fm_notice("BAR MOVES CLEARED");
     } else {
-        fm_ui.clear_bar = (uint8_t)(fm.row + 1u);
+        fm_ui.clear_bar = (uint16_t)(fm.row + 1u);
         fm_notice("WHITE 1 AGAIN CLEARS BAR MOVES");
     }
 }
@@ -847,7 +848,7 @@ static void fm338_input(void)
         } else if (fm_ui.page >= FM_MIX && fm_ui.page <= FM_COMP) {
             fm_page((uint32_t)fm_limit(fm_ui.page + enc[EN_ALGO], FM_MIX, FM_COMP));
         } else if (fm_ui.page == FM_ARRANGE) {
-            fm.row = (uint8_t)fm_limit(fm.row + enc[EN_ALGO], 0, fm.settings.bars - 1);
+            fm.row = (uint8_t)fm_limit(fm.row + enc[EN_ALGO], 0, fm.bars - 1);
             fm_ui.clear_bar = 0;
         } else if (fm_ui.track >= FM_808) {
             uint32_t kit = fm_ui.track - FM_808;
@@ -868,7 +869,15 @@ static void fm338_input(void)
     if (pattern_delta)
         fm_pattern_change(pattern_delta, 0);
     int32_t oct = (int32_t)((buttons >> B_OCTUP) & 1u) - (int32_t)((buttons >> B_OCTDN) & 1u);
-    if (oct && fm_ui.page == FM_RACK && home_held) {
+    if (oct && fm_ui.page == FM_ARRANGE) {
+        if (fm_ui.options) {
+            fm_knob_t bars = fm_control(0);
+            fm_set_control(bars, fm_limit(bars.value + oct * FM_ARRANGE_ROWS, 1, FM_ROWS));
+        } else {
+            fm.row = (uint8_t)fm_limit(fm.row + oct * FM_ARRANGE_ROWS, 0, fm.bars - 1);
+        }
+        fm_ui.clear_bar = 0;
+    } else if (oct && fm_ui.page == FM_RACK && home_held) {
         fm_pattern_change(oct, 1);
     } else if (oct && (fm_ui.page == FM_RACK || fm_bass_note_entry())) {
         int8_t *octave = &fm_ui.pitch_octave[fm_ui.track];
@@ -910,10 +919,11 @@ static void fm338_input(void)
         } else if (fm_ui.page == FM_ARRANGE) {
             if (!key_black(k)) {
                 uint32_t row = key_place(k);
+                uint32_t bar = (fm.row / FM_ARRANGE_ROWS) * FM_ARRANGE_ROWS + row;
                 if (fm_ui.options && row == 0)
                     fm_clear_bar();
-                else if (!fm_ui.options && row < fm.settings.bars) {
-                    fm.row = (uint8_t)row;
+                else if (!fm_ui.options && bar < fm.bars) {
+                    fm.row = (uint8_t)bar;
                     fm_ui.clear_bar = 0;
                 }
             }
@@ -959,7 +969,7 @@ static void fm338_input(void)
         fm_knob_t knob = fm_control(k);
         if (knob.param) {
             int32_t delta = enc[EN_K1 + k];
-            if (knob.hi - knob.lo >= 35 && knob.type != FM_K_STEP_NOTE)
+            if (knob.hi - knob.lo >= 35 && knob.type != FM_K_STEP_NOTE && knob.param != &fm.bars)
                 delta *= 2;
             fm_set_control(knob, fm_limit(knob.value + delta, knob.lo, knob.hi));
         }
@@ -977,12 +987,17 @@ static void fm338_input(void)
     if (clear_project) {
         fm_notice(fm338_save_new_project() == 0 ? "PROJECT CLEARED" : "CLEARED IN RAM   SAVE UNAVAILABLE");
     } else if (save) {
-        if (fm.playing)
+        if (fm.playing) {
             fm_notice("STOP TO SAVE");
-        else if (fm338_save(save_pattern / FM_PATTERNS) == 0)
-            fm_notice(fm_ui.page == FM_ARRANGE ? "SONG AND MOVES SAVED" : "BANK SAVED");
-        else
-            fm_notice("SAVE UNAVAILABLE");
+        } else {
+            int rc = fm338_save(save_pattern / FM_PATTERNS);
+            if (rc == FM_SAVE_SONG_SPACE)
+                fm_notice("SONG FLASH IN USE");
+            else if (rc)
+                fm_notice("SAVE UNAVAILABLE");
+            else
+                fm_notice(fm_ui.page == FM_ARRANGE ? "SONG AND MOVES SAVED" : "BANK SAVED");
+        }
     }
 }
 
@@ -1030,7 +1045,7 @@ static void fm_draw_number(char text[6], int32_t value)
 #include "arrangement.c"
 #include "transport.c"
 
-#ifdef __EMSCRIPTEN__
+#ifdef FELUCCA_WEB
 static void fm_click_screen(int32_t x, int32_t y)
 {
     if (fm_ui.page == FM_PCF && fm_click_pcf_source(x, y))

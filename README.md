@@ -65,9 +65,30 @@
 | Control | Action |
 | --- | --- |
 | SEQ | Open the Song screen. Opens Song mode while stopped |
-| ALGORITHM or white keys on Song | Select a bar |
+| ALGORITHM or white keys on Song | Select a bar. The white keys select bars on the current 16-bar page |
+| OCT− / OCT+ on Song | Jump back or ahead one 16-bar page |
 | Knobs 1–4 on Song | Assign patterns for 303 A, 303 B, 808, and 909 |
-| LFO on Song | Open Song Options. Knob 1 sets song length while stopped |
+| LFO on Song | Open Song Options. While stopped, knob 1 sets song length from 1 to 256 bars. OCT− / OCT+ changes it by 16 bars |
 | First white key twice in Song Options | Clear the selected bar’s recorded moves while stopped |
-| REC + playback in Song mode | Record sound and FX moves. Turn SELECT on Home to queue and record a pattern launch for the next bar |
+| REC + playback in Song mode | Record up to 4,096 moves per song. Turn SELECT on Home to queue and record a pattern launch for the next bar |
 | GLO | Open Transport. Knob 1 sets tempo, knob 2 sets swing, and knob 4 selects Pattern or Song while stopped |
+
+## Desktop
+
+| Control | Input |
+| --- | --- |
+| Panel buttons | Click the button or press its printed keyboard shortcut |
+| Encoders | Scroll over a knob or drag it vertically |
+| Select an encoder with the keyboard | Tab or Shift+Tab |
+| Turn the selected encoder | Page Up or Page Down |
+| Select / Algorithm | Up and Down / Left and Right |
+| Play / Stop | Space or minus |
+| HOME | Home or 7. Right-click HOME to hold or release it for mouse-only shortcuts |
+| Keyboard and steps | Click the piano keys or press the letters and punctuation shown on them |
+| Rack switches and 303 step grid | Click directly on the rack display |
+| Key Mapping | Esc or click Key Mapping. Click a panel button, piano key, or shortcut, then press the key to assign |
+| Swap keys | Assign a key that is already in use to swap its binding with the selected control |
+| Unbind a key | Select a control in Key Mapping and press Backspace |
+| Restore default keys | Click Reset Defaults twice |
+| Cancel or close Key Mapping | Esc cancels the selection, then closes the screen |
+| Quit | Close the application window |

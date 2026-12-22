@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Song motion. Each point has an absolute song subdivision and one parameter.
  * Writing the same position and parameter replaces its point; other moves survive. */
-enum { FM_AUTO_RES = 8, FM_AUTO_BAR = FM_STEPS * FM_AUTO_RES, FM_AUTO_MAX = 384 };
+enum { FM_AUTO_RES = 8, FM_AUTO_BAR = FM_STEPS * FM_AUTO_RES, FM_AUTO_LEGACY_MAX = 384, FM_AUTO_MAX = 4096 };
+_Static_assert(FM_AUTO_BAR * FM_ROWS - 1 <= UINT16_MAX, "Song positions fit the saved phase");
 /* Song step events use IDs reserved inside the arrangement storage range.
  * They only apply at their exact sixteenth and never write to fm_live. */
 enum {
-    FM_AUTO_NOTE = offsetof(fm_settings_t, arrangement),
+    FM_AUTO_NOTE = offsetof(fm_settings_t, legacy_arrangement),
     FM_AUTO_GATE = FM_AUTO_NOTE + 2,
     FM_AUTO_ACCENT = FM_AUTO_GATE + 2,
     FM_AUTO_SLIDE = FM_AUTO_ACCENT + 2,
@@ -13,7 +14,7 @@ enum {
     FM_AUTO_909 = FM_AUTO_808 + FM_808_ACC + 1,
     FM_AUTO_STEP_END = FM_AUTO_909 + FM_909_LANES
 };
-_Static_assert(FM_AUTO_STEP_END <= offsetof(fm_settings_t, bars), "Song steps fit the reserved IDs");
+_Static_assert(FM_AUTO_STEP_END <= offsetof(fm_settings_t, legacy_bars), "Song steps fit the reserved IDs");
 
 static int fm_auto_is_step(uint32_t target)
 {
@@ -110,14 +111,14 @@ static uint32_t fm_auto_key(const fm_auto_point_t *point)
     return (uint32_t)point->phase * 256u + point->target;
 }
 
-static int fm_auto_valid(const fm_automation_t *record)
+static int fm_auto_points_valid(const fm_auto_point_t *points, uint32_t count, uint32_t max, uint32_t bars)
 {
-    if (record->count > FM_AUTO_MAX)
+    if (count > max)
         return 0;
-    for (uint32_t i = 0; i < record->count; i++) {
-        const fm_auto_point_t *point = &record->point[i];
+    for (uint32_t i = 0; i < count; i++) {
+        const fm_auto_point_t *point = &points[i];
         int32_t lo, hi, value = fm_auto_value(point->value);
-        if (point->phase >= FM_AUTO_BAR * FM_ROWS ||
+        if (point->phase >= FM_AUTO_BAR * bars ||
             (fm_auto_is_step(point->target) && point->phase % FM_AUTO_RES) ||
             !fm_auto_range(point->target, &lo, &hi) || value < lo || value > hi || (i && fm_auto_key(point) <= fm_auto_key(point - 1)))
             return 0;

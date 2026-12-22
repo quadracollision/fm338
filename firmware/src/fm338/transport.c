@@ -16,8 +16,8 @@ static void fm_draw_transport(void)
     fx_key(74, 51, 0);
     cv_text_in(21, 78, 49, &AF_S, "BPM", RACK_CREAM, RACK_STEEL);
     if (song) {
-        fx_window(102, 47, 1u + (fm.playing ? fm.bar : fm.row), 2);
-        cv_text_in(102, 78, 36, &AF_S, "BAR", RACK_CREAM, RACK_STEEL);
+        fx_window(102, 47, 1u + (fm.playing ? fm.bar : fm.row), 3);
+        cv_text_in(102, 78, 49, &AF_S, "BAR", RACK_CREAM, RACK_STEEL);
     } else {
         char pattern[3];
         fm_pattern_text(pattern, rack_pattern(fm_ui.track));

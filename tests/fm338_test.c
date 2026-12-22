@@ -81,6 +81,30 @@ static void test_held_303(void)
     assert(osc->gate_frames && osc->gate_frames != FM_HELD_GATE && osc->target == fm_pitch(36));
 }
 
+static void test_long_song(void)
+{
+    fm_reset();
+    fm.bars = FM_ROWS;
+    int target = fm_auto_target(&fm.settings.bass[FM_BASS_A].cut);
+    assert(target >= 0);
+    for (uint32_t i = 0; i < FM_AUTO_MAX; i++)
+        assert(fm_auto_record(i * FM_AUTO_RES, (uint32_t)target, (int32_t)(i % 128u)));
+    assert(fm_automation.count == 4096 && fm_automation.point[4095].phase == fm_song_step_phase(255, 15));
+    assert(fm_auto_points_valid(fm_automation.point, fm_automation.count, FM_AUTO_MAX, FM_ROWS));
+    assert(!fm_auto_record(fm_song_step_phase(255, 15) + 1, (uint32_t)target, 99));
+    assert(fm_auto_record(fm_song_step_phase(255, 15), (uint32_t)target, 99));
+    fm.mode = FM_SONG;
+    fm.row = 255;
+    fm.arrangement[255][FM_BASS_A] = 9;
+    fm_transport(1);
+    for (uint32_t step = 0; step < FM_STEPS; step++)
+        fm_tick();
+    assert(fm.bar == 255 && fm_current_pattern(FM_BASS_A) == 9 && fm_live.bass[FM_BASS_A].cut == 99);
+    fm_tick();
+    assert(fm.bar == 0 && fm_current_pattern(FM_BASS_A) == 0 && fm_live.bass[FM_BASS_A].cut == 0);
+    assert(fm_auto_clear_bar(255) == FM_STEPS && fm_automation.count == FM_AUTO_MAX - FM_STEPS);
+}
+
 static void test_delay_return(void)
 {
     int32_t dry_peak = 0;
@@ -156,6 +180,7 @@ static uint32_t effect_hash(uint8_t switches, uint8_t channel)
 int main(void)
 {
     test_held_303();
+    test_long_song();
     test_delay_return();
     uint32_t hashes[27], n = 0;
     for (uint32_t kit = 0; kit < 2; kit++) {
@@ -319,8 +344,8 @@ int main(void)
 
     fm_reset();
     fm.mode = FM_SONG;
-    fm.settings.bars = 2;
-    fm.settings.arrangement[1][FM_BASS_A] = 9;
+    fm.bars = 2;
+    fm.arrangement[1][FM_BASS_A] = 9;
     fm_transport(1);
     for (uint32_t i = 0; i < 17; i++)
         fm_tick();
@@ -331,8 +356,8 @@ int main(void)
 
     fm_reset();
     fm.mode = FM_SONG;
-    fm.settings.bars = 3;
-    fm.settings.arrangement[1][FM_BASS_B] = 4;
+    fm.bars = 3;
+    fm.arrangement[1][FM_BASS_B] = 4;
     fm_transport(1);
     fm_tick();
     fm_queue_song_pattern(FM_BASS_A, 1, 0);
@@ -341,7 +366,7 @@ int main(void)
     for (uint32_t i = 0; i < FM_STEPS; i++)
         fm_tick();
     assert(fm_current_pattern(FM_BASS_A) == 9 && fm_current_pattern(FM_BASS_B) == 4);
-    assert(fm.settings.arrangement[1][FM_BASS_A] == 0); // Unarmed audition leaves the song alone.
+    assert(fm.arrangement[1][FM_BASS_A] == 0); // Unarmed audition leaves the song alone.
     fm_transport(0);
     fm.auto_arm = 1;
     fm_transport(1);
@@ -349,16 +374,16 @@ int main(void)
     fm_queue_song_pattern(FM_BASS_A, 9, 0);
     for (uint32_t i = 0; i < FM_STEPS * 2; i++)
         fm_tick();
-    assert(fm.settings.arrangement[1][FM_BASS_A] == 9 && fm.settings.arrangement[2][FM_BASS_A] == 9);
-    assert(fm.settings.arrangement[1][FM_BASS_B] == 4 && fm.settings.arrangement[2][FM_BASS_B] == 0);
+    assert(fm.arrangement[1][FM_BASS_A] == 9 && fm.arrangement[2][FM_BASS_A] == 9);
+    assert(fm.arrangement[1][FM_BASS_B] == 4 && fm.arrangement[2][FM_BASS_B] == 0);
     for (uint32_t i = 0; i < FM_STEPS; i++)
         fm_tick();
-    assert(fm_current_pattern(FM_BASS_A) == 0 && fm.settings.arrangement[0][FM_BASS_A] == 0);
+    assert(fm_current_pattern(FM_BASS_A) == 0 && fm.arrangement[0][FM_BASS_A] == 0);
 
     fm_reset();
     fm.mode = FM_SONG;
     fm.auto_arm = 1;
-    fm.settings.arrangement[1][FM_BASS_A] = 2;
+    fm.arrangement[1][FM_BASS_A] = 2;
     fm_transport(1);
     assert(fm_auto_recording() && fm_song_edit_pattern(1, FM_BASS_A) == 2);
     uint32_t song_step = fm_song_step_phase(0, 1);
@@ -368,7 +393,7 @@ int main(void)
     assert(fm_auto_record(song_step, FM_AUTO_808, 1));
     assert(fm_auto_record(song_step, FM_AUTO_808 + FM_808_ACC, 1));
     assert(fm_auto_record(song_step, FM_AUTO_909, 7));
-    assert(fm_auto_valid(&fm_automation));
+    assert(fm_auto_points_valid(fm_automation.point, fm_automation.count, FM_AUTO_MAX, FM_ROWS));
     fm_tick();
     assert(!fm_osc[FM_BASS_A].gate_frames);
     fm_tick();
@@ -385,12 +410,12 @@ int main(void)
     fm_transport(1);
     int cut = fm_auto_target(&fm.settings.bass[0].cut);
     int pan = fm_auto_target(&fm.settings.channel[0].pan);
-    assert(cut >= 0 && pan >= 0 && fm_auto_target(&fm.settings.arrangement[0][0]) < 0);
+    assert(cut >= 0 && pan >= 0 && fm_auto_target(&fm.arrangement[0][0]) < 0);
     assert(fm_auto_record(FM_AUTO_BAR + 4, (uint32_t)cut, 62));
     assert(fm_auto_record(8, (uint32_t)pan, -33));
     assert(fm_auto_record(8, (uint32_t)cut, 24));
     assert(fm_auto_record(8, (uint32_t)cut, 27));
-    assert(fm_automation.count == 3 && fm_auto_valid(&fm_automation));
+    assert(fm_automation.count == 3 && fm_auto_points_valid(fm_automation.point, fm_automation.count, FM_AUTO_MAX, FM_ROWS));
     fm_auto_rewind();
     fm_auto_play(8);
     assert(fm_sounding()->bass[0].cut == 27 && fm_sounding()->channel[0].pan == -33);
@@ -400,7 +425,7 @@ int main(void)
     assert(fm_sounding()->bass[0].cut == 47 && fm_sounding()->channel[0].pan == 0);
     assert(fm_auto_clear_bar(1) == 1 && fm_automation.count == 2);
     fm_automation.point[0].value = 255;
-    assert(!fm_auto_valid(&fm_automation));
+    assert(!fm_auto_points_valid(fm_automation.point, fm_automation.count, FM_AUTO_MAX, FM_ROWS));
 
     test_phrase();
     fm_transport(1);

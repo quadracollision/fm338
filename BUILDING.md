@@ -1,6 +1,42 @@
 # Building Felucca for the M-VAVE FM-1
 
-This repository builds firmware for the FM-1 only. Host-side tests are development tools, not supported application platforms.
+The FM-1 firmware and the FM338 desktop application have independent builds.
+
+## FM338 on Linux
+
+Install a C compiler, pkg-config, SDL2 development headers, and Python 3 with
+Pillow. On Debian or Ubuntu:
+
+```sh
+sudo apt install build-essential pkg-config libsdl2-dev python3-pil
+```
+
+From the Felucca source directory, with the engine and BSP submodules present:
+
+```sh
+sh desktop/build.sh
+./build/fm338/desktop/fm338
+```
+
+The desktop executable includes its graphics and sounds. SDL2 is its only
+non-system runtime dependency. The build needs neither the JieLi SDK nor
+Emscripten. Set `CC` or `PYTHON` to select a compiler or Python interpreter.
+
+Press **SAVE** (keyboard **8**) to save. On Linux the default file is
+`${XDG_DATA_HOME:-$HOME/.local/share}/Vegnus/FM338/project.bin`.
+Launch with `--project PATH` to use a different project file. A new path
+starts a blank project.
+
+Custom bindings are saved alongside the default project in `keymap.bin`.
+Use `--keymap PATH` to load and edit another set of bindings.
+
+For a headless run that checks the rack, keyboard, key mapping, and audio:
+
+```sh
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy ./build/fm338/desktop/fm338 --smoke-test
+```
+
+## FM-1 firmware
 
 The build makes three files in `build/`:
 

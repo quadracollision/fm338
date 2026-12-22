@@ -716,6 +716,89 @@ for (const version of [1, 2, 3, 4, 5, 6]) {
   assert.equal(nextRecord.getUint16(motion, true),
     version === 1 ? 0 : count, `v${version} loads its expected automation`);
 }
+
+const long = await boot(saved);
+long.tap(B.SEQ);
+long.tap(B.LFO);
+for (let page = 0; page < 15; page++) long.tap(B.OCTUP); // 4 + 240 bars.
+long.turn(3, 12);
+long.tap(B.LFO);
+long.turn(1, 240);
+long.step(26); // Last white key on page 16 selects bar 256.
+long.turn(3, 3); // Acid A uses A4 at bar 256.
+long.tap(B.REC);
+long.tap(B.PLAY);
+long.tap(B.FX);
+long.turn(4, 4);
+long.tap(B.PLAY);
+long.tap(B.SEQ);
+long.turn(1, -16);
+long.tap(B.PLAY);
+long.tap(B.FX);
+for (let move = 0; move < 1120; move++) {
+  for (let knob = 3; knob <= 6; knob++) long.ex.web_enc(knob, move % 2 ? -1 : 1);
+  long.render(16);
+}
+long.tap(B.PLAY);
+long.tap(B.SEQ);
+long.tap(B.REC);
+long.tap(B.SAVE);
+const longSaved = storeSectors(long.nor());
+const extendedBank = longSaved[0x98000];
+assert.equal(new DataView(extendedBank.buffer, extendedBank.byteOffset).getUint32(payload, true), 8,
+  "extending a v7 project writes a v8 bank");
+assert.deepEqual(extendedBank.subarray(acidAStart, acidAStart + 32), bankA.subarray(acidAStart, acidAStart + 32),
+  "the v8 bank preserves the legacy notes");
+function songCopy(sectors, base) {
+  const parts = [];
+  for (let sector = base; sector < base + 0x5000 && sectors[sector]; sector += 0x1000)
+    parts.push(sectors[sector].subarray(256));
+  return Buffer.concat(parts);
+}
+const firstSong = songCopy(longSaved, 0xF2000);
+assert.equal(firstSong.readUInt16LE(0), 256);
+const longCount = firstSong.readUInt16LE(2);
+assert.equal(longCount, 4096, "a full 4,096-move recording saves");
+assert.equal(firstSong.length, 5 * 3840, "full automation spans all five extended flash sectors");
+assert.equal(firstSong[4 + 255 * 4], 3, "the last white key edits bar 256");
+assert.equal(firstSong.subarray(1028, 1028 + count * 4).compare(Buffer.from(bankA.subarray(motion + 4, motion + 4 + count * 4))),
+  0, "migration preserves the v7 automation points");
+assert(Math.floor(firstSong.readUInt16LE(1028 + (longCount - 1) * 4) / 128) === 255,
+  "recorded automation uses the last bar's absolute phase");
+
+const longReloaded = await boot(longSaved);
+longReloaded.tap(B.SEQ);
+longReloaded.turn(1, 255);
+if (process.argv[3]) fs.writeFileSync(`${process.argv[3]}.last-bar`, Buffer.from(longReloaded.screen().buffer));
+longReloaded.turn(3, 1); // Change A4 to A5 on bar 256.
+longReloaded.tap(B.SAVE);
+const secondSaved = storeSectors(longReloaded.nor());
+const secondSong = songCopy(secondSaved, 0xF7000);
+assert.equal(secondSong[4 + 255 * 4], 4, "bar 256 can be edited after reboot");
+assert.equal(secondSong.readUInt16LE(2), longCount);
+assert.deepEqual(secondSong.subarray(1028, 1028 + 4 * longCount), firstSong.subarray(1028, 1028 + 4 * longCount),
+  "saving another bank record preserves the extra automation");
+
+const interrupted = { ...longSaved };
+for (let sector = 0xF7000; sector < 0xFC000; sector += 0x1000)
+  if (secondSaved[sector]) interrupted[sector] = secondSaved[sector];
+const recovered = await boot(interrupted); // Power cut after the new song copy, before committing its bank.
+recovered.tap(B.SAVE);
+assert.equal(songCopy(storeSectors(recovered.nor()), 0xF7000)[4 + 255 * 4], 3,
+  "an uncommitted extended copy does not replace the prior song");
+
+const occupied = new Uint8Array(4096).fill(0xFF);
+occupied[300] = 0x12; // Foreign data without an FM338 owner marker.
+const guarded = await boot({ ...saved, [0xF7000]: occupied });
+guarded.tap(B.SEQ);
+guarded.tap(B.LFO);
+guarded.tap(B.OCTUP);
+guarded.tap(B.SAVE);
+const guardedFlash = storeSectors(guarded.nor());
+assert.deepEqual(guardedFlash[0xF7000], occupied, "extended storage preserves foreign firmware data");
+assert.deepEqual(guardedFlash[0x97000], bankA, "the prior song survives when extended storage is unavailable");
+assert(!guardedFlash[0xF2000] && !guardedFlash[0x98000], "the extended save checks both halves before writing");
+
 if (process.argv[3]) fs.writeFileSync(`${process.argv[3]}.arrangement`, Buffer.from(recordedSong.buffer));
 
 if (process.argv[3]) fs.writeFileSync(process.argv[3], Buffer.from(rack.buffer));

@@ -93,7 +93,7 @@ static void fx_pcf_sources(void)
     }
 }
 
-#ifdef __EMSCRIPTEN__
+#ifdef FELUCCA_WEB
 static int fm_click_pcf_source(int32_t x, int32_t y)
 {
     if (x >= FX_SOURCE_X && x < FX_SOURCE_X + FX_SOURCE_W &&
