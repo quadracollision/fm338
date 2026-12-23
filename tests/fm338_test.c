@@ -3,6 +3,22 @@
 #include <stdio.h>
 #include <string.h>
 #include "../firmware/src/fm338/engine.c"
+#include "../firmware/src/fm338/output.h"
+
+static void test_dac(void)
+{
+    /* Every signed Q15 sample, including the click mixed in after MASTER. */
+    int32_t previous = -8388608;
+    for (int32_t x = -32768; x <= 32767; x++) {
+        int32_t y = fm338_dac(x);
+        assert(y >= previous && y >= -8388608 && y <= 8388607);
+        assert(y == -fm338_dac(-x));
+        if (x >= -12288 && x <= 12288)
+            assert(y == x * 512);
+        previous = y;
+    }
+    assert(fm338_dac(30000) > fm338_dac(20000));
+}
 
 static uint32_t drum_hash(uint32_t kit, uint32_t lane)
 {
@@ -155,6 +171,7 @@ static uint32_t effect_hash(uint8_t switches, uint8_t channel)
 
 int main(void)
 {
+    test_dac();
     test_held_303();
     test_delay_return();
     uint32_t hashes[27], n = 0;

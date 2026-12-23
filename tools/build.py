@@ -51,7 +51,7 @@ SDK_SHA256 = {
 }
 
 PRODUCT = "FM-1_338" if FM338 else "FM-1_900"                # package identity; release builds are FM-1_9XY
-VERSION = "0.1" if FM338 else None                      # FELUCCA_VERSION for release builds (default: firmware/src/felucca.c)
+VERSION = "0.1.2" if FM338 else None                      # FELUCCA_VERSION for release builds (default: firmware/src/felucca.c)
 # FELUCCA_CPU2 (firmware/src/felucca.c), unset or 1, the default (1.6.1): the second core is built in, its entry and
 # stacks (firmware/bsp/chip/fm1_cpu1.S) linked and its waiting loop (.c1_text) checked; MENU > SYSTEM > 2ND CORE starts it
 # (OFF by default: one core, as 1.6). FELUCCA_CPU2=0: none of it is built (1.6's one-core code and RAM)

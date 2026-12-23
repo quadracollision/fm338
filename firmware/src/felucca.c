@@ -55,7 +55,7 @@
                                     * not fit beside the project slots) */
 #ifndef FELUCCA_VERSION
 #if FM338
-#define FELUCCA_VERSION "FM338 0.1"
+#define FELUCCA_VERSION "0.1.2"
 #else
 #define FELUCCA_VERSION "v1.8.5" /* shown in the menu, the console and the editor; build.py --release X.Y */
 #endif
